@@ -32,8 +32,8 @@ def _td(content, *, align="left", bg=None, bold=False, extra=""):
     return f'<td style="{style}{extra}">{content}</td>'
 
 
-def _edit(key):
-    return _td("", extra="min-width:150px;").replace("<td ", f'<td class="edit" data-key="{key}" ', 1)
+def _edit(key, text=""):
+    return _td(escape(text), extra="min-width:150px;").replace("<td ", f'<td class="edit" data-key="{key}" ', 1)
 
 
 def _table(headers, rows):
@@ -54,7 +54,7 @@ def _alerts(report):
         return f'<p style="font-family:Calibri,Arial,sans-serif;font-size:13px;margin:6px 0;">No alerts fired.</p>'
     rows = [
         "<tr>" + _td(i, align="center") + _td(escape(a.alert_name)) + _td(escape(a.application), bold=True)
-        + _td(a.count, align="center") + _edit(f"alert-{i}-action") + _edit(f"alert-{i}-next") + "</tr>"
+        + _td(a.count, align="center") + _edit(f"alert-{i}-action", a.action_taken) + _edit(f"alert-{i}-next", a.next_steps) + "</tr>"
         for i, a in enumerate(report.alerts, 1)
     ]
     return _table(["S.No", "Alert Name", "Application", "# of Alerts fired", "Action Taken", "Next Steps"], rows)
@@ -65,7 +65,7 @@ def _errors(report):
         return f'<p style="font-family:Calibri,Arial,sans-serif;font-size:13px;margin:6px 0;">No ERROR logs in the window.</p>'
     rows = [
         "<tr>" + _td(i, align="center") + _td(escape(e.description)) + _td(escape(e.application), bold=True)
-        + _td(e.occurrences, align="center") + _edit(f"error-{i}-impact") + _edit(f"error-{i}-action") + "</tr>"
+        + _td(e.occurrences, align="center") + _edit(f"error-{i}-impact", e.impact) + _edit(f"error-{i}-action", e.action_taken) + "</tr>"
         for i, e in enumerate(report.top_errors, 1)
     ]
     return _table(["S.No", "Error Description", "Application", "Occurrences", "Impact", "Action Taken / Resolution"], rows)
@@ -124,7 +124,8 @@ const DAY="{iso}";
 document.querySelectorAll("td.edit").forEach(td=>{{
   td.contentEditable="true";
   const k="sdds-"+DAY+"-"+td.dataset.key;
-  td.innerText=localStorage.getItem(k)||"";
+  const saved=localStorage.getItem(k);
+  if(saved&&saved.trim())td.innerText=saved;
   td.addEventListener("input",()=>localStorage.setItem(k,td.innerText));
 }});
 const MAIL={mail_json}, SUBJECT={subject_json};

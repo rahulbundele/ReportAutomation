@@ -9,5 +9,7 @@
   "environment": "prod",
   "timezone": "America/New_York",
   "kibana_index": "logs-aks-sd-data-streams",
-  "usage_threshold_percent": 80
+  "usage_threshold_percent": 80,
+  "jira_error_title": "Data_Stream_Error_{date:%d.%m.%Y}",
+  "jira_alert_title": "Data_Stream_Alert_{date:%d.%m.%Y}"
 }

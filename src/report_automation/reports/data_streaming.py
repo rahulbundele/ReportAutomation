@@ -7,6 +7,7 @@ from datetime import datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 from report_automation.clients.grafana import Grafana
+from report_automation.clients.jira import Jira, parse_notes
 from report_automation.clients.kibana import top_errors
 from report_automation.paths import CONFIG_DIR
 
@@ -162,5 +163,36 @@ def build_data_streaming_report(day=None):
             report.top_errors.append(TopErrorRow(top["error_message"], top["application"], top["app_total_errors"]))
     except Exception as exc:
         report.warnings.append(f"Top error: {exc}")
+    _fill_notes(report, settings)
     return report
 
+
+def _fill_notes(report, settings):
+    """Impact / Action Taken / Next Steps from the day's Jira tickets; any failure leaves them blank for manual entry."""
+    day = report.window_end.date()
+    try:
+        jira = Jira()
+    except Exception as exc:
+        print(f"Jira: {exc}; notes left for manual entry.")
+        return
+    sections = (
+        ("jira_error_title", report.top_errors, lambda r, n: (setattr(r, "impact", n["impact"]), setattr(r, "action_taken", n["action"]))),
+        ("jira_alert_title", report.alerts, lambda r, n: (setattr(r, "action_taken", n["action"]), setattr(r, "next_steps", n["next"]))),
+    )
+    for setting, rows, apply in sections:
+        if not rows:
+            continue
+        try:
+            title = settings[setting].format(date=day)
+            key = jira.find_ticket(title, day)
+            if not key:
+                print(f"Jira: no ticket titled '{title}' found; notes left for manual entry.")
+                continue
+            description, comments = jira.ticket_text(key)
+            notes = parse_notes(description, comments, sorted({r.application for r in rows}))
+            for row in rows:
+                if row.application in notes:
+                    apply(row, notes[row.application])
+            print(f"Jira: notes read from {key}.")
+        except Exception as exc:  # Jira must never block the report
+            print(f"Jira: could not read '{settings.get(setting)}' ({exc}); notes left for manual entry.")
