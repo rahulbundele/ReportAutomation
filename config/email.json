@@ -1,6 +1,6 @@
 {
   "from": "rahul.bundele@dcsg.com",
-  "to": ["rahul.bundele@dcsg.com"],
-  "cc": [],
+  "to": ["Maneesh.Kumar@dcsg.com","Sudharsan.Venkat@dcsg.com"],
+  "cc": ["UmaBharathi.R@dcsg.com", "Saravanan.Sankarlal@dcsg.com"],
   "subject": "Data Streaming Health metrics - {date}"
 }

@@ -10,10 +10,12 @@ import requests
 import urllib3
 from dotenv import load_dotenv
 
+from report_automation.paths import ROOT
+
 
 class Grafana:
     def __init__(self, base_url, prometheus_uid, elasticsearch_uid):
-        load_dotenv(".env")
+        load_dotenv(ROOT / ".env")
         if not os.environ.get("GRAFANA_USERNAME") and os.environ.get("GRAFANA_ENV_FILE"):
             load_dotenv(os.environ["GRAFANA_ENV_FILE"])
         user = os.environ.get("GRAFANA_USERNAME", "").strip().strip('"')
