@@ -4,7 +4,7 @@ import webbrowser
 from datetime import date
 
 from report_automation.draft_server import make_server
-from report_automation.mailer import load_mail_config, send_html, write_eml
+from report_automation.mailer import AlreadySent, load_mail_config, send_report_once, write_eml
 from report_automation.renderers import data_load_terminal, data_streaming_html, data_streaming_terminal
 from report_automation.reports.data_load import build_data_load_report
 from report_automation.reports.data_streaming import build_data_streaming_report
@@ -26,6 +26,7 @@ def streaming_main(argv=None):
     mail_group = parser.add_mutually_exclusive_group()
     mail_group.add_argument("--send", action="store_true", help="email the report through Outlook (config/email.json)")
     mail_group.add_argument("--draft", action="store_true", help="open the email in Outlook without sending")
+    parser.add_argument("--force", action="store_true", help="with --send, resend even if this date's report was already emailed")
     args = parser.parse_args(argv)
     report = build_data_streaming_report(args.date)
     mail = load_mail_config()
@@ -35,23 +36,26 @@ def streaming_main(argv=None):
     if args.send or args.draft:
         subject, body = data_streaming_html.mail_subject(report, mail), data_streaming_html.render_body(report)
         if args.send:
-            send_html(mail, subject, body)
-            print("Email sent to " + "; ".join(mail["to"]))
+            try:
+                send_report_once(mail, subject, body, report.window_start.date(), force=args.force)
+                print("Email sent to " + "; ".join(mail["to"]))
+            except AlreadySent as exc:
+                print(f"Email skipped: {exc}")
         else:
             eml = write_eml(mail, subject, body, path.with_suffix(".eml"))
             os.startfile(eml)  # opens in the default mail app
             print(f"Email draft opened: {eml}")
     if not args.no_open and not (args.send or args.draft):
-        serve_report(path, mail, data_streaming_html.mail_subject(report, mail))
+        serve_report(path, mail, data_streaming_html.mail_subject(report, mail), report.window_start.date())
     elif not args.no_open:
         webbrowser.open(path.as_uri())
     return 0
 
 
-def serve_report(path, mail, subject):
+def serve_report(path, mail, subject, day):
     """Opens the report from a local server so its Email draft button can launch Outlook; Ctrl+C to stop."""
     try:
-        server = make_server(path, mail, subject)
+        server = make_server(path, mail, subject, day)
     except OSError:  # port busy (another run is serving): fall back to the plain file
         webbrowser.open(path.as_uri())
         return

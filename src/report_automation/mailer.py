@@ -3,8 +3,9 @@
 import json
 import os
 import time
+from datetime import datetime
 from email.message import EmailMessage
-from report_automation.paths import CONFIG_DIR
+from report_automation.paths import CONFIG_DIR, DATA_DIR
 
 
 def load_mail_config():
@@ -12,6 +13,36 @@ def load_mail_config():
     for key in ("to", "cc"):
         config[key] = [a for a in config.get(key, []) if a]
     return config
+
+
+SENT_LOG = DATA_DIR / "history" / "data_streaming_sent.json"
+
+
+class AlreadySent(RuntimeError):
+    pass
+
+
+def sent_info(day):
+    """Record {sent_at, to, subject} if the report for `day` was already emailed, else None."""
+    log = json.loads(SENT_LOG.read_text("utf-8")) if SENT_LOG.exists() else {}
+    return log.get(day.isoformat())
+
+
+def record_sent(day, config, subject):
+    log = json.loads(SENT_LOG.read_text("utf-8")) if SENT_LOG.exists() else {}
+    log[day.isoformat()] = {"sent_at": datetime.now().isoformat(timespec="seconds"),
+                            "to": config["to"], "subject": subject}
+    SENT_LOG.parent.mkdir(parents=True, exist_ok=True)
+    SENT_LOG.write_text(json.dumps(dict(sorted(log.items())), indent=2), "utf-8")
+
+
+def send_report_once(config, subject, html_body, day, force=False):
+    """Sends the report for `day` unless it was already sent; raises AlreadySent. Logs only after a successful send."""
+    previous = sent_info(day)
+    if previous and not force:
+        raise AlreadySent(f"Report for {day} was already emailed at {previous['sent_at']} (use --force to resend).")
+    send_html(config, subject, html_body)
+    record_sent(day, config, subject)
 
 
 def _joined(addresses):

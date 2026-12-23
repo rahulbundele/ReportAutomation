@@ -106,9 +106,16 @@ PAGE = """<!DOCTYPE html>
  td.edit{{background:#fffdf0;outline:none;}}
  td.edit:focus{{background:#fff7c2;box-shadow:inset 0 0 0 2px #006554;}}
  td.edit:empty::before{{content:"click to type";color:#aaa;font-style:italic;}}
+ button:disabled{{opacity:.6;cursor:not-allowed;background:#fff;color:#006554;border-color:#fff;}}
+ .loader{{position:fixed;left:0;right:0;height:5px;background:#cfe3de;overflow:hidden;display:none;z-index:10;}}
+ .loader.on{{display:block;}}
+ .loader::after{{content:"";position:absolute;top:0;bottom:0;width:35%;background:#006554;animation:slide 1s infinite ease-in-out;}}
+ @keyframes slide{{0%{{left:-35%;}}100%{{left:100%;}}}}
+ #loader-top{{top:0;}} #loader-bottom{{bottom:0;}}
  #toast{{position:fixed;bottom:24px;right:24px;background:#1a1a1a;color:#fff;padding:10px 18px;border-radius:4px;opacity:0;transition:opacity .3s;}}
 </style></head><body>
-<header><h1>DICK'S SPORTING GOODS &nbsp;|&nbsp; SDDS Data Streaming Health</h1><span><button id="send">Send mail</button> <button id="mail">Email draft</button> <button id="copy">Copy for email</button></span></header>
+<div class="loader" id="loader-top"></div><div class="loader" id="loader-bottom"></div>
+<header><h1>&nbsp;|&nbsp; SDDS Data Streaming Health</h1><span><button id="send">Send mail</button> <button id="mail">Email draft</button> <button id="copy">Copy for email</button></span></header>
 <main><div id="report">
 {body}
 </div></main><div id="toast">Copied</div>
@@ -127,12 +134,20 @@ function reportHtml(){{
   return '<div style="font-family:Calibri,Arial,sans-serif;">'+c.innerHTML+'</div>';
 }}
 // Downloads an unsent .eml; Outlook opens it as a draft with recipients, subject and the formatted report (incl. typed notes).
+function setSending(on){{
+  const b=document.getElementById("send");
+  b.disabled=on;
+  b.textContent=on?"Sending...":"Send mail";
+  document.querySelectorAll(".loader").forEach(l=>l.classList.toggle("on",on));
+}}
 document.getElementById("send").onclick=async()=>{{
   if(!confirm("Send this report to "+MAIL.to.join(", ")+(MAIL.cc.length?" (cc "+MAIL.cc.join(", ")+")":"")+"?"))return;
+  setSending(true);
   try{{
     const r=await fetch("http://127.0.0.1:{port}/send",{{method:"POST",body:JSON.stringify({{html:reportHtml()}})}});
     toast(r.ok?"Mail sent":"Send failed: "+await r.text());
   }}catch(e){{toast("Sending needs the report window (terminal) to be running");}}
+  finally{{setSending(false);}}
 }};
 document.getElementById("mail").onclick=async()=>{{
   try{{

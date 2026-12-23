@@ -5,12 +5,12 @@ import os
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
-from report_automation.mailer import send_html, write_eml
+from report_automation.mailer import send_report_once, write_eml
 
 PORT = 8765
 
 
-def make_server(report_path: Path, mail, subject, port=PORT):
+def make_server(report_path: Path, mail, subject, day, port=PORT):
     class Handler(BaseHTTPRequestHandler):
         def _cors(self):
             self.send_header("Access-Control-Allow-Origin", "*")
@@ -37,7 +37,7 @@ def make_server(report_path: Path, mail, subject, port=PORT):
             payload = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
             try:
                 if self.path == "/send":
-                    send_html(mail, subject, payload["html"])
+                    send_report_once(mail, subject, payload["html"], day)
                 else:
                     eml = write_eml(mail, subject, payload["html"], report_path.with_suffix(".eml"))
                     os.startfile(eml)
