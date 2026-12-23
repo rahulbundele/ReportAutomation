@@ -1,0 +1,13 @@
+{
+  "grafana_url": "https://grafana.dcsg.com",
+  "prometheus_uid": "qJdCfAMnz",
+  "elasticsearch_uid": "ael3eq8aaqewwb",
+  "alerts_datasource_uid": "000000151",
+  "alerts_query": "alert.status:\"firing\" AND alert.annotations.destinations:\"ecom_L2_actionable_alert\" AND alert.labels.supportGroup:\"Tech-L2-TOTF-API\" AND (\"sd-data-streams\" OR \"Consumer group lag\")",
+  "cluster": "aks-genapps01-ue-p",
+  "namespace": "sd-data-streams",
+  "environment": "prod",
+  "timezone": "America/New_York",
+  "kibana_index": "logs-aks-sd-data-streams",
+  "usage_threshold_percent": 80
+}

@@ -1,0 +1,9 @@
+[
+  "ecode-ecom-attribute-transformer", "ecode-sku-brancher", "sku-ecom-attribute-transformer",
+  "sku-ecom-enricher", "catalog-sku-inventory-transformer", "product-ratings-processor",
+  "product-categories", "category-elastic-indexer", "merch-ecode-joiner", "ratings-ecode-joiner",
+  "attribute-indexer", "webactive-override-processor", "bundle-transformer", "bundle-elastic-indexer",
+  "vector-search-elastic-indexer", "inventory-elastic-indexer", "sku-elastic-indexer",
+  "ecode-elastic-indexer", "vector-search-transformer", "mdm-sku-attribute-aggregator",
+  "mdm-ecode-attribute-aggregator", "pricing-aggregator", "search-catalog-sku-aggregator"
+]
